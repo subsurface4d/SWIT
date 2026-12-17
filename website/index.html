@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SWIT: practical seismic waveform inference. Define the problem from composable operators, then solve it or infer a posterior.">
+<title>SWIT · Seismic Waveform Inference Toolbox</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --ink: #1c1c1e;
+    --ink-2: #3f3f45;
+    --muted: #6e6e76;
+    --ground: #fbfbfb;
+    --ground-2: #f2f2f4;
+    --line: rgba(28, 28, 30, 0.10);
+    --dark: #0e0e11;
+    --dark-2: #17171b;
+    --dark-line: rgba(255, 255, 255, 0.10);
+    --dark-text: #f5f5f7;
+    --dark-muted: #9c9ca6;
+    --accent: #8c1515;
+    --accent-2: #d0616d;
+    --sample: #b83a4b;
+    --radius: 18px;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--sans); font-size: 17px; line-height: 1.47;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+  p { margin: 0; }
+  code, pre { font-family: var(--mono); }
+
+  /* ---------- nav ---------- */
+  .nav { position: sticky; top: 0; z-index: 20; height: 48px; background: rgba(251, 251, 251, 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); }
+  .nav-in { max-width: 1024px; margin: 0 auto; padding: 0 22px; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .nav-brand { display: flex; align-items: center; color: var(--ink); }
+  .nav-brand:hover { text-decoration: none; }
+  .nav-brand svg { display: block; }
+  .nav-links { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 13px; white-space: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { color: var(--ink); font-weight: 500; }
+  .nav-links a.floor { color: var(--muted); font-weight: 400; }
+  .nav-links a:hover { color: var(--ink); text-decoration: none; }
+  .nav-links .cta { color: var(--accent); font-weight: 500; }
+  @media (max-width: 900px) { .nav-links { gap: 16px; font-size: 12.5px; flex: 1 1 auto; justify-content: flex-start; padding-left: 8px; } .nav-links li:nth-child(5), .nav-links li:nth-child(6) { display: none; } .nav-in { gap: 12px; } }
+
+  /* ---------- shared ---------- */
+  .wrap { max-width: 1024px; margin: 0 auto; padding: 0 22px; }
+  .wrap-wide { max-width: 1240px; margin: 0 auto; padding: 0 22px; }
+  .section { padding: 128px 0; }
+  .section.dark { background: var(--dark); color: var(--dark-text); }
+  .section.gray { background: var(--ground-2); }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .dark .eyebrow { color: var(--accent-2); }
+  /* two tones: red above the floor, gray on the floor (wave physics, workflow, examples, install) */
+  .floor .eyebrow, .floor .card .call, .floor .tile .name, .floor .ex .tag, .floor .more { color: var(--muted); }
+  .floor.dark .eyebrow, .floor.dark .card .call, .floor .tile.wide .name, .floor.dark .more { color: var(--dark-muted); }
+  .h-section { font-size: clamp(34px, 4.8vw, 56px); line-height: 1.08; margin-top: 12px; }
+  .lead { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.4; color: var(--muted); max-width: 46ch; margin-top: 20px; letter-spacing: -0.01em; }
+  .dark .lead { color: var(--dark-muted); }
+  .center { text-align: center; }
+  .center .lead { margin-left: auto; margin-right: auto; }
+  .more { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 500; color: var(--accent); }
+  .more::after { content: "›"; font-size: 20px; line-height: 1; }
+  .dark .more { color: var(--accent-2); }
+  .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips li { font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 999px; background: var(--ground-2); color: var(--ink-2); }
+  .dark .chips li { background: rgba(255,255,255,0.08); color: #dcdce3; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .dark .card { background: var(--dark-2); border-color: var(--dark-line); }
+  .card h3 { font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; }
+  .card .call { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+  .dark .card .call { color: var(--accent-2); }
+  .card p { color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .dark .card p { color: var(--dark-muted); }
+  .card .chips { margin-top: auto; padding-top: 8px; }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity 1s cubic-bezier(.22,.61,.36,1), transform 1s cubic-bezier(.22,.61,.36,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .reveal.stagger > * { opacity: 0; transform: translateY(14px); transition: opacity .8s cubic-bezier(.22,.61,.36,1), transform .8s cubic-bezier(.22,.61,.36,1); transition-delay: calc(var(--i, 0) * 70ms); }
+  .reveal.stagger.in > * { opacity: 1; transform: none; }
+  .nav.scrolled { box-shadow: 0 1px 0 var(--line), 0 8px 24px -12px rgba(28, 28, 30, 0.18); }
+  .nav-links a.current { color: var(--accent); }
+  .post-frame { will-change: transform, opacity; }
+  @media (prefers-reduced-motion: reduce) { .reveal, .reveal.stagger > * { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 96px 0 96px; text-align: center; }
+  .hero h1 { font-size: clamp(40px, 6.2vw, 72px); line-height: 1.04; letter-spacing: -0.03em; margin: 0 auto; text-wrap: initial; }
+  .hero h1 .l1, .hero h1 .l2 { white-space: nowrap; }
+  @media (max-width: 540px) { .hero h1 .l1, .hero h1 .l2 { white-space: normal; } }
+  .hero .lead { font-size: clamp(19px, 2vw, 24px); max-width: 52ch; margin: 24px auto 0; }
+  .hero .links { display: flex; gap: 34px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
+  .post { margin: 64px auto 0; max-width: 1240px; padding: 0 22px; }
+  .post-frame { position: relative; border-radius: var(--radius); overflow: hidden; background: #fff; border: 1px solid var(--line);
+    aspect-ratio: 2.3 / 1; box-shadow: 0 30px 80px -30px rgba(28, 28, 30, 0.30); }
+  .post-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .post-legend { position: absolute; right: 18px; top: 16px; display: flex; gap: 16px; align-items: center; font-family: var(--mono); font-size: 12px;
+    color: rgba(28, 28, 30, 0.72); background: rgba(251, 251, 251, 0.8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 10px; }
+  .post-legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+  .post-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; margin-right: 6px; }
+  .hero-scene { max-width: 1240px; margin: 0 auto; }
+  .hero-scene video { display: block; width: 100%; height: auto; border-radius: var(--radius); background: #000; }
+  .post-cap { margin-top: 14px; font-size: 13px; color: var(--muted); text-align: center; max-width: 70ch; margin-left: auto; margin-right: auto; }
+  @media (max-width: 640px) { .post-frame { aspect-ratio: 1.4 / 1; } .post-legend { display: none; } }
+
+  /* ---------- proof strip ---------- */
+
+  /* ---------- spine (pinned) ---------- */
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 64px; align-items: start; margin-top: 64px; }
+  .steps { display: flex; flex-direction: column; }
+  .step { min-height: 68vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding-right: 8px; }
+  .step:first-child { min-height: 46vh; }
+  .step .n { font-family: var(--mono); font-size: 13px; color: var(--accent-2); }
+  .step h3 { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.12; color: var(--dark-text); }
+  .step p { color: #c9c9d8; font-size: 17px; line-height: 1.5; max-width: 42ch; }
+  .step code { font-size: 14px; color: var(--accent-2); }
+  .step.active h3 { color: var(--dark-text); }
+  .step.active p { color: #cfcfd6; }
+  .figure { position: sticky; top: 14vh; height: 72vh; display: flex; align-items: center; }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .chain .g { opacity: 1; transform: translateY(0); transform-box: fill-box; transform-origin: center; will-change: opacity, transform; }
+  .step { transition: none; }
+  .chain .box { fill: #1d1d24; stroke: rgba(255,255,255,.16); stroke-width: 1; }
+  .chain .box.hi { fill: #26262f; stroke: var(--accent-2); }
+  .chain .box.red { fill: #2a1f22; stroke: var(--sample); }
+  .chain .lbl { fill: var(--dark-text); font-family: var(--sans); font-size: 15px; font-weight: 600; }
+  .chain .sub { fill: var(--dark-muted); font-family: var(--mono); font-size: 11px; }
+  .chain .fwd { stroke: rgba(255,255,255,.32); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+  .chain .brace { stroke: var(--accent-2); stroke-width: 1.5; fill: none; stroke-dasharray: 5 5; }
+  .chain .acc { fill: var(--accent-2); font-family: var(--mono); font-size: 12px; }
+  @media (max-width: 860px) {
+    .story { grid-template-columns: 1fr; gap: 32px; }
+    .figure { position: relative; top: auto; height: auto; }
+    .step, .step:first-child { min-height: 0; padding: 28px 0; }
+    .step h3 { color: var(--dark-text); } .step p { color: #cfcfd6; }
+  }
+
+  /* ---------- inverse ---------- */
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+  @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+
+  /* ---------- agentic (inside workflow) ---------- */
+  .h-sub { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.12; margin-top: 10px; }
+  .floor .above .eyebrow, .floor .above .card .call { color: var(--accent); }
+  .agent { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 18px; margin-top: 18px; align-items: stretch; }
+  .agent-ask { background: var(--ink); color: var(--dark-text); border-radius: var(--radius); padding: 28px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .agent-who { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); font-weight: 600; }
+  .agent-ask p { font-size: 22px; line-height: 1.35; letter-spacing: -0.01em; text-wrap: pretty; }
+  @media (max-width: 860px) { .agent { grid-template-columns: 1fr; } }
+
+  /* ---------- posterior object ---------- */
+  .code { background: var(--dark-2); border: 1px solid var(--dark-line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .code header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--dark-line); font-size: 13px; color: var(--dark-muted); }
+  .code header b { color: var(--dark-text); font-weight: 600; }
+  .code pre { margin: 0; padding: 20px; font-size: 13.5px; line-height: 1.6; overflow-x: auto; color: #dcdce3; }
+  .k { color: #c792ea; } .s { color: #c3e88d; } .n { color: #f78c6c; } .c { color: #6f6f86; } .f { color: #82aaff; } .y { color: #ffcb6b; }
+
+  /* ---------- figure placeholders (uncertainty, monitoring) ---------- */
+  .panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 56px; }
+  .panel { border-radius: var(--radius); border: 1px dashed rgba(28, 28, 30, 0.25); background: rgba(28, 28, 30, 0.03); aspect-ratio: 4 / 3;
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; gap: 4px; }
+  .dark .panel { border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.04); }
+  .panel b { font-size: 16px; font-weight: 600; }
+  .panel span { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .dark .panel span { color: var(--dark-muted); }
+  @media (max-width: 700px) { .panels { grid-template-columns: 1fr; } .panel { aspect-ratio: 16 / 7; } }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 56px; }
+  @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+
+  /* ---------- wave physics ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 48px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; min-height: 150px; display: flex; flex-direction: column; gap: 8px; }
+  .tile.wide { grid-column: span 2; background: var(--ink); color: var(--dark-text); border-color: transparent; }
+  .tile .name { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--accent); }
+  .tile.wide .name { color: var(--accent-2); }
+  .tile .phys { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+  .tile .note { font-size: 14px; color: var(--muted); margin-top: auto; line-height: 1.4; }
+  .tile.wide .note { color: var(--dark-muted); }
+  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } .tile.wide { grid-column: auto; } }
+
+  /* ---------- workflow ---------- */
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 56px; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .scale-line { margin-top: 28px; font-size: 16px; color: var(--muted); text-align: center; }
+
+  /* ---------- examples strip ---------- */
+  .strip { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 22px 24px; scrollbar-width: none; margin-top: 48px; }
+  .strip::-webkit-scrollbar { display: none; }
+  .ex { flex: 0 0 300px; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; min-height: 200px; display: flex; flex-direction: column; gap: 10px; color: var(--ink); }
+  .ex:hover { text-decoration: none; border-color: rgba(140, 21, 21, 0.5); }
+  .ex .num { font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ex h3 { font-size: 19px; letter-spacing: -0.015em; line-height: 1.2; }
+  .ex p { font-size: 15px; color: var(--muted); line-height: 1.45; }
+  .ex .tag { margin-top: auto; font-family: var(--mono); font-size: 13px; color: var(--accent); }
+  .strip-nav { display: flex; gap: 10px; justify-content: flex-end; max-width: 1240px; margin: 0 auto; padding: 0 22px; }
+  .strip-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 22px; cursor: pointer; }
+  .strip-nav button:hover { background: var(--ground-2); }
+
+  /* ---------- install ---------- */
+  .install { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; margin-top: 56px; align-items: start; }
+  .cmds { display: flex; flex-direction: column; gap: 10px; }
+  .cmd { display: flex; align-items: center; gap: 16px; background: var(--dark-2); border: 1px solid var(--dark-line); border-radius: 12px; padding: 14px 18px; }
+  .cmd span { font-size: 13px; color: var(--dark-muted); width: 56px; flex: none; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cmd code { font-size: 13.5px; color: #dcdce3; overflow-x: auto; white-space: nowrap; }
+  .cite { background: var(--dark-2); border: 1px solid var(--dark-line); border-radius: var(--radius); padding: 28px; }
+  .cite h3 { font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; }
+  .cite p { color: var(--dark-muted); margin-top: 10px; font-size: 16px; line-height: 1.5; }
+  .cite pre { margin: 18px 0 0; font-size: 13px; line-height: 1.55; color: #cfcfd6; overflow-x: auto; }
+  .cite pre + p { margin-top: 20px; }
+  .cite .refs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; font-size: 14px; line-height: 1.5; color: #cfcfd6; }
+  .cite .refs .topic { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 2px; }
+  .cite .refs a { color: var(--dark-text); overflow-wrap: anywhere; }
+  @media (max-width: 800px) { .install { grid-template-columns: 1fr; } }
+
+  footer { background: var(--ground-2); padding: 40px 0 48px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
+  .foot { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .foot ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 22px; flex-wrap: wrap; }
+  .foot a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-in">
+    <a class="nav-brand" href="#top" aria-label="SWIT home">
+      <svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">
+        <text x="0" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1c1c1e" letter-spacing="-0.5">S</text>
+        <polygon points="15.57,11.11 15.70,11.10 15.83,11.10 15.95,11.09 16.07,11.07 16.18,11.05 16.29,11.02 16.40,10.99 16.50,10.95 16.61,10.91 16.71,10.85 16.82,10.79 16.92,10.73 17.02,10.66 17.13,10.57 17.23,10.49 17.33,10.39 17.44,10.29 17.54,10.18 17.64,10.07 17.74,9.96 17.84,9.85 17.93,9.73 18.03,9.62 18.12,9.50 18.21,9.39 18.29,9.28 18.38,9.18 18.46,9.08 18.53,8.98 18.61,8.89 18.68,8.80 18.75,8.71 18.82,8.63 18.88,8.54 18.95,8.45 19.02,8.37 19.09,8.29 19.16,8.21 19.24,8.14 19.32,8.08 19.40,8.01 19.49,7.96 19.58,7.91 19.67,7.87 19.77,7.83 19.87,7.81 19.98,7.79 20.09,7.78 20.20,7.79 20.30,7.82 20.40,7.88 20.51,7.95 20.61,8.04 20.71,8.15 20.81,8.28 20.91,8.43 21.01,8.60 21.10,8.78 21.20,8.98 21.30,9.20 21.39,9.43 21.48,9.67 21.58,9.92 21.67,10.19 21.76,10.46 21.85,10.74 21.94,11.03 22.03,11.33 22.11,11.63 22.20,11.94 22.29,12.25 22.38,12.56 22.47,12.87 22.56,13.19 22.65,13.50 22.74,13.81 22.83,14.11 22.92,14.42 23.02,14.71 23.11,15.00 23.21,15.28 23.31,15.56 23.41,15.82 23.51,16.07 23.62,16.31 23.73,16.54 23.84,16.75 23.96,16.95 24.08,17.13 24.20,17.29 24.33,17.43 24.46,17.55 24.60,17.65 24.75,17.72 24.90,17.77 25.07,17.78 25.25,17.76 25.44,17.68 25.64,17.54 25.85,17.33 26.07,17.06 26.29,16.72 26.50,16.32 26.71,15.89 26.90,15.44 27.07,14.98 27.23,14.52 27.38,14.06 27.51,13.60 27.64,13.15 27.75,12.70 27.86,12.24 27.97,11.79 28.07,11.34 28.17,10.89 28.27,10.44 28.36,9.99 28.46,9.54 28.55,9.10 28.64,8.66 28.72,8.22 28.81,7.79 28.90,7.38 28.98,6.97 29.07,6.58 29.15,6.20 29.23,5.84 29.31,5.50 29.39,5.19 29.46,4.90 29.53,4.65 29.59,4.43 29.65,4.25 29.70,4.12 29.73,4.02 29.76,3.97 29.77,3.94 29.78,3.92 29.79,3.91 29.81,3.89 29.84,3.86 29.89,3.82 29.95,3.80 30.03,3.78 30.11,3.80 30.20,3.85 30.30,3.93 30.40,4.06 30.50,4.22 30.60,4.42 30.70,4.66 30.80,4.93 30.90,5.24 31.00,5.58 31.10,5.94 31.19,6.34 31.29,6.76 31.39,7.20 31.48,7.66 31.57,8.15 31.66,8.65 31.75,9.16 31.84,9.69 31.93,10.23 32.02,10.77 32.11,11.33 32.20,11.89 32.29,12.45 32.38,13.01 32.47,13.57 32.56,14.13 32.65,14.69 32.74,15.23 32.83,15.77 32.92,16.30 33.02,16.81 33.11,17.32 33.21,17.80 33.31,18.27 33.41,18.71 33.52,19.14 33.62,19.54 33.73,19.92 33.85,20.27 33.97,20.58 34.09,20.87 34.22,21.13 34.35,21.35 34.50,21.53 34.65,21.66 34.82,21.75 35.00,21.78 35.18,21.76 35.37,21.68 35.57,21.54 35.78,21.33 36.00,21.06 36.22,20.72 36.44,20.32 36.64,19.89 36.83,19.44 37.01,18.98 37.17,18.52 37.31,18.06 37.44,17.60 37.57,17.15 37.69,16.70 37.80,16.24 37.90,15.79 38.01,15.34 38.11,14.89 38.20,14.44 38.30,13.99 38.39,13.54 38.48,13.10 38.57,12.66 38.66,12.22 38.74,11.79 38.83,11.38 38.92,10.97 39.00,10.58 39.08,10.20 39.16,9.84 39.24,9.50 39.32,9.19 39.39,8.90 39.46,8.65 39.53,8.43 39.58,8.25 39.63,8.12 39.67,8.02 39.69,7.97 39.70,7.94 39.71,7.92 39.72,7.91 39.74,7.89 39.77,7.86 39.82,7.82 39.88,7.80 39.97,7.78 40.08,7.79 40.19,7.81 40.31,7.83 40.41,7.87 40.52,7.92 40.62,7.98 40.73,8.04 40.83,8.12 40.93,8.20 41.02,8.30 41.12,8.40 41.22,8.50 41.31,8.62 41.40,8.74 41.50,8.85 41.59,8.97 41.69,9.08 41.79,9.20 41.89,9.31 41.99,9.41 42.10,9.52 42.21,9.62 42.31,9.73 42.42,9.83 42.53,9.92 42.65,10.02 42.76,10.11 42.88,10.20 42.99,10.28 43.11,10.36 43.23,10.44 43.35,10.52 43.47,10.59 43.59,10.65 43.71,10.71 43.83,10.77 43.96,10.83 44.08,10.87 44.21,10.92 44.33,10.96 44.46,10.99 44.59,11.02 44.72,11.05 44.85,11.07 44.98,11.09 45.11,11.10 45.24,11.10 45.37,11.11 45.43,10.89 45.30,10.88 45.18,10.85 45.06,10.80 44.95,10.73 44.84,10.65 44.74,10.55 44.64,10.43 44.55,10.30 44.46,10.16 44.37,10.00 44.29,9.84 44.22,9.67 44.14,9.48 44.07,9.29 44.00,9.10 43.93,8.89 43.86,8.68 43.80,8.47 43.73,8.26 43.67,8.04 43.61,7.83 43.54,7.61 43.48,7.39 43.41,7.17 43.34,6.96 43.27,6.75 43.20,6.55 43.13,6.35 43.05,6.15 42.97,5.97 42.88,5.79 42.80,5.62 42.70,5.47 42.61,5.32 42.51,5.19 42.40,5.06 42.29,4.94 42.18,4.82 42.07,4.72 41.96,4.62 41.84,4.53 41.72,4.45 41.59,4.38 41.46,4.32 41.33,4.28 41.19,4.24 41.05,4.22 40.89,4.22 40.72,4.24 40.53,4.32 40.33,4.46 40.12,4.67 39.90,4.94 39.68,5.28 39.46,5.68 39.26,6.11 39.07,6.56 38.89,7.02 38.73,7.48 38.59,7.94 38.46,8.40 38.33,8.85 38.21,9.30 38.10,9.76 38.00,10.21 37.89,10.66 37.79,11.11 37.70,11.56 37.60,12.01 37.51,12.46 37.42,12.90 37.33,13.34 37.24,13.78 37.16,14.21 37.07,14.62 36.98,15.03 36.90,15.42 36.82,15.80 36.74,16.16 36.66,16.50 36.58,16.81 36.51,17.10 36.44,17.35 36.37,17.57 36.32,17.75 36.27,17.88 36.23,17.98 36.21,18.03 36.20,18.06 36.19,18.08 36.18,18.09 36.16,18.11 36.13,18.14 36.08,18.18 36.02,18.20 35.94,18.22 35.85,18.20 35.76,18.15 35.67,18.07 35.57,17.94 35.47,17.78 35.37,17.58 35.27,17.34 35.17,17.07 35.07,16.76 34.97,16.42 34.87,16.06 34.77,15.66 34.68,15.24 34.58,14.80 34.49,14.34 34.40,13.85 34.30,13.35 34.21,12.84 34.12,12.31 34.03,11.77 33.94,11.23 33.86,10.67 33.77,10.11 33.68,9.55 33.59,8.99 33.50,8.43 33.41,7.87 33.32,7.31 33.23,6.77 33.14,6.23 33.04,5.70 32.95,5.19 32.85,4.68 32.76,4.20 32.66,3.73 32.55,3.29 32.45,2.86 32.34,2.46 32.23,2.08 32.12,1.73 32.00,1.42 31.88,1.13 31.75,0.87 31.61,0.65 31.47,0.47 31.32,0.34 31.15,0.25 30.97,0.22 30.79,0.24 30.60,0.32 30.40,0.46 30.19,0.67 29.97,0.94 29.75,1.28 29.53,1.68 29.32,2.11 29.13,2.56 28.96,3.02 28.80,3.48 28.66,3.94 28.52,4.40 28.40,4.85 28.28,5.30 28.17,5.76 28.06,6.21 27.96,6.66 27.86,7.11 27.76,7.56 27.67,8.01 27.58,8.46 27.49,8.90 27.40,9.34 27.31,9.78 27.22,10.21 27.14,10.62 27.05,11.03 26.97,11.42 26.88,11.80 26.80,12.16 26.72,12.50 26.65,12.81 26.57,13.10 26.50,13.35 26.44,13.57 26.38,13.75 26.34,13.88 26.30,13.98 26.28,14.03 26.26,14.06 26.25,14.08 26.25,14.09 26.23,14.11 26.20,14.14 26.15,14.18 26.08,14.20 26.00,14.22 25.90,14.21 25.80,14.18 25.70,14.12 25.59,14.05 25.49,13.96 25.39,13.85 25.29,13.72 25.19,13.57 25.09,13.40 25.00,13.22 24.90,13.02 24.80,12.80 24.71,12.57 24.62,12.33 24.52,12.08 24.43,11.81 24.34,11.54 24.25,11.26 24.16,10.97 24.07,10.67 23.99,10.37 23.90,10.06 23.81,9.75 23.72,9.44 23.63,9.13 23.54,8.81 23.45,8.50 23.36,8.19 23.27,7.89 23.18,7.58 23.08,7.29 22.99,7.00 22.89,6.72 22.79,6.44 22.69,6.18 22.59,5.93 22.48,5.69 22.37,5.46 22.26,5.25 22.14,5.05 22.02,4.87 21.90,4.71 21.77,4.57 21.64,4.45 21.50,4.35 21.35,4.28 21.20,4.23 21.04,4.22 20.89,4.22 20.74,4.24 20.60,4.28 20.45,4.33 20.31,4.39 20.17,4.47 20.03,4.56 19.90,4.66 19.76,4.78 19.63,4.91 19.49,5.05 19.36,5.19 19.23,5.35 19.11,5.52 18.98,5.69 18.86,5.88 18.75,6.07 18.63,6.27 18.53,6.48 18.42,6.68 18.32,6.89 18.23,7.09 18.14,7.30 18.05,7.50 17.96,7.70 17.88,7.89 17.80,8.09 17.71,8.28 17.63,8.47 17.55,8.65 17.47,8.83 17.39,9.02 17.30,9.19 17.22,9.37 17.12,9.54 17.03,9.71 16.93,9.87 16.83,10.03 16.72,10.17 16.61,10.31 16.50,10.44 16.38,10.55 16.26,10.65 16.14,10.73 16.02,10.80 15.89,10.85 15.76,10.88 15.63,10.89" fill="#8c1515"/>
+        <text x="48" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#1c1c1e" letter-spacing="-0.5">IT</text>
+      </svg>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#agentic">Agentic</a></li>
+      <li><a href="#inverse">Inversion</a></li>
+      <li><a href="#inference">Inference</a></li>
+      <li><a href="#monitoring">Monitoring</a></li>
+      <li><a class="floor" href="#physics">Wave physics</a></li>
+      <li><a class="floor" href="#workflow">Workflow</a></li>
+      <li><a class="docs" href="https://swit.readthedocs.io/en/latest/">Documentation</a></li>
+      <li><a class="cta" href="https://github.com/subsurface4d/SWIT">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="top">
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Seismic Waveform Inference Toolbox</p>
+      <h1 style="margin-top: 14px;"><span class="l1">Seismic waveform inference,</span><br><span class="l2">made practical and agentic.</span></h1>
+      <p class="lead">Build an inverse problem from an unknown, a forward map, data, a misfit and a prior. Then solve it for a model or sample its posterior. The unknown can be velocity, a fault geometry or fluid saturation.</p>
+      <div class="links">
+        <a class="more" href="https://swit.readthedocs.io/en/latest/getting_started.html">Get started</a>
+        <a class="more" href="https://swit.readthedocs.io/en/latest/api.html">API reference</a>
+        <a class="more" href="https://github.com/subsurface4d/SWIT">GitHub</a>
+      </div>
+    </div>
+    <div class="post">
+      <div class="hero-scene">
+        <video src="media/swit-operator.mp4" poster="media/swit-operator.jpg" autoplay muted loop playsinline preload="auto" aria-label="Animation of full-waveform inversion: a model is mapped to velocity, waves are simulated and sensed on fiber, the data misfit drives adjoint-gradient updates, and posterior samples quantify uncertainty"></video>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SPINE (pinned) ================= -->
+  <section class="section dark" id="problem">
+    <div class="wrap">
+      <div class="center" data-reveal>
+        <p class="eyebrow">How it works</p>
+        <h2 class="h-section">Four steps from unknown to answer.</h2>
+        <p class="lead">Every SWIT workflow follows the same four steps.</p>
+      </div>
+      <div class="story">
+        <div class="steps">
+          <div class="step" data-step="1">
+            <span class="n">1 / 4</span>
+            <h3>Define the unknown.</h3>
+            <p>A velocity field, a fault surface (<code>LevelSetMap</code>), fluid saturation (<code>CO2RockPhysicsMap</code>) or DCT coefficients. A map converts it to physical properties on a <code>ModelSpace</code>.</p>
+          </div>
+          <div class="step" data-step="2">
+            <span class="n">2 / 4</span>
+            <h3>Build the forward map.</h3>
+            <p>Wave propagation, DAS sensing (<code>FiberCable</code>), filters and mutes are all operators. You chain them with <code>@</code>, and SWIT checks that their spaces match.</p>
+          </div>
+          <div class="step" data-step="3">
+            <span class="n">3 / 4</span>
+            <h3>Set the objective.</h3>
+            <p>Observed data, a misfit and a prior form a <code>Problem</code>. Several data types can be combined in a <code>JointProblem</code>.</p>
+          </div>
+          <div class="step" data-step="4">
+            <span class="n">4 / 4</span>
+            <h3>Solve or sample.</h3>
+            <p>Pass the same Problem to <code>swit.minimize</code> for a model or to <code>swit.bayes</code> for a posterior. Gradients come from autograd through the whole chain.</p>
+          </div>
+        </div>
+        <div class="figure">
+          <svg class="chain" id="chain" data-step="1" viewBox="0 0 560 400" role="img" aria-label="Diagram building a Problem: unknown and map, forward chain through physics and sensing to data, observed data with misfit and prior, then minimize or sample">
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="rgba(255,255,255,.45)"/></marker>
+              <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d0616d"/></marker>
+            </defs>
+            <!-- step 1: unknown + map -->
+            <g class="g g1">
+              <rect class="box red" x="16" y="70" width="72" height="64" rx="12"/>
+              <text class="lbl" x="52" y="107" text-anchor="middle">m</text>
+              <path class="fwd" d="M88 102 H114" marker-end="url(#ar)"/>
+              <rect class="box hi" x="116" y="70" width="104" height="64" rx="12"/>
+              <text class="lbl" x="168" y="107" text-anchor="middle">Map</text>
+            </g>
+            <!-- step 2: physics + sensing + d -->
+            <g class="g g2">
+              <path class="fwd" d="M220 102 H246" marker-end="url(#ar)"/>
+              <rect class="box" x="248" y="70" width="104" height="64" rx="12"/>
+              <text class="lbl" x="300" y="107" text-anchor="middle">Physics</text>
+              <path class="fwd" d="M352 102 H378" marker-end="url(#ar)"/>
+              <rect class="box" x="380" y="70" width="104" height="64" rx="12"/>
+              <text class="lbl" x="432" y="107" text-anchor="middle">Sensing</text>
+              <path class="fwd" d="M484 102 H510" marker-end="url(#ar)"/>
+              <rect class="box" x="512" y="70" width="34" height="64" rx="12"/>
+              <text class="lbl" x="529" y="107" text-anchor="middle">d</text>
+              <text class="sub" x="300" y="52" text-anchor="middle">F = Sensing ∘ Physics ∘ Map</text>
+            </g>
+            <!-- step 3: d_obs, misfit, prior -> Problem -->
+            <g class="g g3">
+              <rect class="box red" x="500" y="176" width="58" height="48" rx="10"/>
+              <text class="lbl" x="529" y="205" text-anchor="middle" style="font-size:13px">d_obs</text>
+              <path class="fwd" d="M529 134 V174" marker-end="url(#ar)"/>
+              <rect class="box" x="380" y="176" width="104" height="48" rx="10"/>
+              <text class="lbl" x="432" y="205" text-anchor="middle" style="font-size:13px">Misfit</text>
+              <path class="fwd" d="M498 200 H486" marker-end="url(#ar)"/>
+              <rect class="box" x="248" y="176" width="104" height="48" rx="10"/>
+              <text class="lbl" x="300" y="205" text-anchor="middle" style="font-size:13px">Prior</text>
+              <path class="fwd" d="M52 134 V200 H246" marker-end="url(#ar)"/>
+              <rect class="brace" x="8" y="40" width="546" height="200" rx="16"/>
+              <text class="acc" x="20" y="262">Problem(F, d_obs, m0, misfit, regularizer)</text>
+            </g>
+            <!-- step 4: minimize / bayes -->
+            <g class="g g4">
+              <path class="fwd" d="M180 272 V318" marker-end="url(#ar2)" style="stroke:#d0616d"/>
+              <path class="fwd" d="M400 272 V318" marker-end="url(#ar2)" style="stroke:#d0616d"/>
+              <rect class="box hi" x="70" y="320" width="220" height="64" rx="12"/>
+              <text class="lbl" x="180" y="356" text-anchor="middle">swit.minimize</text>
+              <rect class="box hi" x="300" y="320" width="220" height="64" rx="12"/>
+              <text class="lbl" x="410" y="356" text-anchor="middle">swit.bayes</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AGENTIC ================= -->
+  <section class="section gray" id="agentic">
+    <div class="wrap">
+      <div class="center" data-reveal>
+        <p class="eyebrow">AI agents</p>
+        <h2 class="h-section">Easy for an agent to put together.</h2>
+        <p class="lead">Operators have typed inputs and tested adjoints, and the config schema rejects unknown keys with clear errors. Coding agents can assemble problems the same way you would.</p>
+      </div>
+      <div>
+      <div class="agent" data-reveal>
+        <div class="agent-ask">
+          <p>“Invert the monitor survey for fluid saturation instead of velocity. Add the gravity data as a second term. I want a posterior, not just a model.”</p>
+        </div>
+        <div class="code">
+          <header><b>What the agent assembles</b></header>
+<pre><code>phi  = swit.models.<span class="f">CO2RockPhysicsMap</span>(space, brine=<span class="f">BatzleWangBrine</span>(...))   <span class="c"># unknown: saturation</span>
+Fw   = swit.physics.<span class="f">SEMElasticPropagator2D</span>(space, acq) @ phi                <span class="c"># waveform term</span>
+Fg   = swit.physics.<span class="f">GravityPropagator</span>(space, stations) @ phi.<span class="f">density</span>       <span class="c"># gravity term</span>
+
+prob = swit.<span class="f">JointProblem</span>([
+    swit.<span class="f">Problem</span>(Fw, d_mon, s0, misfit_fn=swit.misfits.DD, baseline=d_base),
+    swit.<span class="f">Problem</span>(Fg, g_obs, s0, misfit_fn=swit.misfits.L2),
+], weights=[<span class="n">1.0</span>, <span class="n">0.3</span>])
+
+post = swit.bayes.<span class="f">svgd</span>(prob, num_particles=<span class="n">64</span>)                             <span class="c"># a posterior on saturation</span></code></pre>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INVERSE ================= -->
+  <section class="section" id="inverse">
+    <div class="wrap-wide">
+      <div class="center" data-reveal>
+        <p class="eyebrow">Inversion</p>
+        <h2 class="h-section">Invert for what you care about.</h2>
+        <p class="lead">Velocity is often just an intermediate. You can invert directly for geometry or rock properties.</p>
+      </div>
+      <div class="grid3" data-reveal>
+        <div class="card">
+          <h3>Geometry as the unknown</h3>
+          <p>Fault surfaces, level‑set boundaries, basins and subduction zones. The result keeps sharp boundaries.</p>
+          <ul class="chips"><li>LevelSetMap</li><li>FaultMap</li><li>SedimentaryBasinMap</li><li>SubductionMap</li><li>VoronoiMap</li><li>MagmaMap</li></ul>
+        </div>
+        <div class="card">
+          <h3>Process as the unknown</h3>
+          <p>fluid saturation through Gassmann fluid substitution, with brine and grain‑contact models in the chain.</p>
+          <ul class="chips"><li>CO2RockPhysicsMap</li><li>GassmannFluidSubstitution</li><li>BatzleWangBrine</li><li>HertzMindlin</li><li>BrieMixing</li></ul>
+        </div>
+        <div class="card">
+          <h3>Several physics, one problem</h3>
+          <p>Waveform, traveltime, dispersion, gravity and DAS terms share one unknown, each with its own data, misfit and weight.</p>
+          <ul class="chips"><li>JointProblem</li><li>CrossGradient</li><li>eikonal + waveform</li><li>gravity + waveform</li></ul>
+        </div>
+        <div class="card">
+          <h3>Choose the misfit</h3>
+          <p>Wasserstein and envelope misfits help with cycle skipping; double‑difference suits time‑lapse data. Switching is a one‑argument change.</p>
+          <ul class="chips"><li>L2</li><li>L1</li><li>GC</li><li>CC</li><li>W2</li><li>Envelope</li><li>Phase</li><li>DD</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INFERENCE I ================= -->
+  <section class="section dark" id="inference">
+    <div class="wrap">
+      <div class="center" data-reveal>
+        <p class="eyebrow">Inference</p>
+        <h2 class="h-section">Models or posteriors.</h2>
+        <p class="lead">The same Problem can be optimized or sampled.</p>
+      </div>
+      <div class="grid2" data-reveal>
+        <div class="card">
+          <h3>Optimize</h3>
+          <p>From steepest descent to preconditioned truncated Newton, with multiscale stages, source‑wavelet updates and bounds.</p>
+          <ul class="chips"><li>SD</li><li>CG</li><li>LBFGS</li><li>PLBFGS</li><li>TRN</li><li>PTRN</li></ul>
+        </div>
+        <div class="card">
+          <h3>Sample</h3>
+          <p>MCMC, variational inference, SVGD or the Laplace approximation. All return a <code>Posterior</code>.</p>
+          <ul class="chips"><li>NUTS</li><li>HMC</li><li>RWMH</li><li>SVI</li><li>SVGD</li><li>Laplace</li></ul>
+        </div>
+      </div>
+      <div class="code" style="margin-top: 16px;" data-reveal>
+        <header><b>Posterior</b></header>
+<pre><code>post = swit.bayes.<span class="f">sample</span>(prob, method=<span class="s">"nuts"</span>, num_samples=<span class="n">2000</span>, temperature=<span class="n">1.0</span>)
+
+post.<span class="f">mean</span>, post.<span class="f">std</span>              <span class="c"># maps on the ModelSpace</span>
+post.<span class="f">quantile</span>([<span class="n">0.05</span>, <span class="n">0.95</span>])          <span class="c"># credible interval maps</span>
+post.<span class="f">draws</span>                        <span class="c"># every sample, in your parametrization</span>
+post.<span class="f">to_arviz</span>()                   <span class="c"># r-hat, ESS, trace and pair plots</span>
+post.<span class="f">save</span>(<span class="s">"outputs/posterior"</span>)      <span class="c"># reload later with Posterior.load</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ================= INFERENCE III ================= -->
+  <section class="section dark" id="monitoring">
+    <div class="wrap-wide">
+      <div class="center" data-reveal>
+        <p class="eyebrow">Monitoring</p>
+        <h2 class="h-section">What changed between surveys.</h2>
+        <p class="lead">Compare a baseline and a monitor survey, and check whether the change is above the noise.</p>
+      </div>
+      <div class="grid3" data-reveal style="margin-top: 16px;">
+        <div class="card">
+          <h3>Cross‑equalize</h3>
+          <p>Matching filters, time shifts and amplitude balancing before inversion.</p>
+        </div>
+        <div class="card">
+          <h3>Invert for the change</h3>
+          <p>Double‑difference inversion, so noise common to both surveys cancels.</p>
+        </div>
+        <div class="card">
+          <h3>Check the result</h3>
+          <p>NRMS and predictability for QC, or <code>swit.bayes</code> for a posterior on the change.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WAVE PHYSICS ================= -->
+  <section class="section floor" id="physics">
+    <div class="wrap-wide">
+      <div class="center" data-reveal>
+        <p class="eyebrow">Wave physics</p>
+        <h2 class="h-section">One interface for every engine.</h2>
+        <p class="lead">All backends share one <code>Propagator</code> interface, so switching physics is a one‑line change.</p>
+      </div>
+      <div class="tiles" data-reveal>
+        <div class="tile wide">
+          <span class="name">deepsem</span>
+          <span class="phys">Spectral elements: acoustic, elastic, VTI/TTI, viscoelastic and visco‑anisotropic, in 2‑D and 3‑D.</span>
+          
+        </div>
+        <div class="tile"><span class="name">eikonal</span><span class="phys">First‑arrival traveltimes, 2‑D and 3‑D.</span></div>
+        <div class="tile"><span class="name">dispersion</span><span class="phys">Surface‑wave phase and group velocity.</span></div>
+        <div class="tile"><span class="name">fibercable</span><span class="phys">DAS strain and strain rate.</span></div>
+        <div class="tile"><span class="name">gravity</span><span class="phys">Vertical gravity from density.</span></div>
+        <div class="tile"><span class="name">analytical</span><span class="phys">Homogeneous‑space Green's functions.</span></div>
+        <div class="tile"><span class="name">deepwave</span><span class="phys">Finite differences on CPU and GPU.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORKFLOW ================= -->
+  <section class="section gray floor" id="workflow">
+    <div class="wrap">
+      <div class="center" data-reveal>
+        <p class="eyebrow">Workflow</p>
+        <h2 class="h-section">Config file or Python.</h2>
+        <p class="lead">Run a YAML config with the <code>swit</code> command, or build the same objects in a notebook.</p>
+      </div>
+      <div class="two" data-reveal>
+        <div class="code">
+          <header><b>config.yaml</b></header>
+<pre><code><span class="y">task</span>: <span class="s">inversion</span>
+<span class="y">physics</span>: {<span class="y">backend</span>: <span class="s">deepsem</span>, <span class="y">model</span>: <span class="s">inputs/m_init.h5</span>}
+<span class="y">parametrization</span>: {<span class="y">type</span>: <span class="s">LevelSetMap</span>}
+<span class="y">problem</span>:
+  <span class="y">misfit</span>: <span class="s">W2</span>
+  <span class="y">regularizer</span>: {<span class="y">type</span>: <span class="s">TotalVariation</span>}
+<span class="y">optimizer</span>:
+  <span class="y">method</span>: <span class="s">lbfgs</span>
+  <span class="y">stages</span>: [{<span class="y">fmax</span>: <span class="n">4</span>, <span class="y">niter</span>: <span class="n">30</span>}, {<span class="y">fmax</span>: <span class="n">8</span>, <span class="y">niter</span>: <span class="n">40</span>}]</code></pre>
+        </div>
+        <div class="code">
+          <header><b>notebook.py</b></header>
+<pre><code><span class="k">import</span> swit
+
+space = swit.<span class="f">ModelSpace</span>(n=(<span class="n">100</span>, <span class="n">200</span>), d=(<span class="n">10.0</span>, <span class="n">10.0</span>), fields=[<span class="s">"vp"</span>])
+F     = swit.physics.<span class="f">SEMAcousticPropagator2D</span>(space, acq)
+phi   = swit.models.<span class="f">LevelSetMap</span>(space, v_in=<span class="n">3200.0</span>, v_out=<span class="n">2400.0</span>)
+
+prob = swit.<span class="f">Problem</span>(F @ phi, d_obs, phi0,
+           misfit_fn=swit.misfits.W2,
+           regularizer=swit.regularizers.<span class="f">TotalVariation</span>(space))
+m    = swit.<span class="f">minimize</span>(prob, method=<span class="s">"lbfgs"</span>).m
+post = swit.bayes.<span class="f">laplace</span>(prob, m)</code></pre>
+        </div>
+      </div>
+      <p class="scale-line" data-reveal>Runs on a laptop or a multi‑GPU node without code changes.</p>
+
+    </div>
+  </section>
+
+  <!-- ================= EXAMPLES ================= -->
+  <section class="section floor" id="examples" style="padding-bottom: 96px;">
+    <div class="wrap center" data-reveal>
+      <p class="eyebrow">Examples</p>
+      <h2 class="h-section">Worked examples.</h2>
+      <p class="lead">Twenty-four examples, from a first inversion to time-lapse monitoring and Bayesian inference.</p>
+    </div>
+    <div data-reveal>
+      <div class="strip" id="strip">
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/01_cli"><span class="num">01</span><h3>CLI workflow</h3><p>Marmousi scalar inversion configured through the workflow YAML.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/02_api"><span class="num">02</span><h3>Python API</h3><p>The same Marmousi inversion written with the Python API.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/03_operators"><span class="num">03</span><h3>Operators</h3><p>Coarse-grid inversion with explicit model mapping, smoothing, masking and regularization.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/04_multiscale"><span class="num">04</span><h3>Multiscale</h3><p>Frequency stages with warm starts and explicit trace windows.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/05_optimizer"><span class="num">05</span><h3>Optimizers</h3><p>Optimization methods compared on one Marmousi problem.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/06_misfit"><span class="num">06</span><h3>Misfits</h3><p>Data misfit functions compared on one Marmousi problem.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/07_regularizer"><span class="num">07</span><h3>Regularizers</h3><p>Model regularizers compared from a common starting model.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/08_preconditioner"><span class="num">08</span><h3>Preconditioners</h3><p>Gradient preconditioners against unpreconditioned references.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/09_parameterization"><span class="num">09</span><h3>Parametrization</h3><p>DCT model representations and regularized model denoising.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/10_joint_physics"><span class="num">10</span><h3>Joint physics</h3><p>Waveform-only and joint waveform + gravity inversion.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/11_sampler"><span class="num">11</span><h3>Samplers</h3><p>Samplers checked against analytic Gaussian and mixture targets.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/12_multigpu"><span class="num">12</span><h3>Multi‑GPU</h3><p>Shot-sharded Marmousi inversion across GPUs.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/13_das_elastic"><span class="num">13</span><h3>DAS elastic</h3><p>Marine elastic DAS inversion with log-parameterized elastic fields.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/14_das_vs_geophone"><span class="num">14</span><h3>DAS vs geophone</h3><p>DAS and ocean-bottom geophone inversions compared.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/15_traveltime"><span class="num">15</span><h3>Traveltime tomography</h3><p>GO_3D_OBS traveltime tomography followed by waveform refinement.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/16_surfacewave"><span class="num">16</span><h3>Surface waves</h3><p>Windowed MASW, wave-equation dispersion inversion and full waveforms compared.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/17_viscoelastic_topo"><span class="num">17</span><h3>Viscoelastic + topography</h3><p>Shear velocity under topography with fixed attenuation.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/18_anisotropic"><span class="num">18</span><h3>Anisotropy</h3><p>Anisotropic elastic inversion on Valhall.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/19_timelapse"><span class="num">19</span><h3>Time‑lapse</h3><p>Baseline, monitor and joint time-lapse inversion on Sleipner.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/20_inference"><span class="num">20</span><h3>Bayesian inference</h3><p>RBF-parameterized waveform inference with HMC, Laplace, VI and SVGD.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/21_uncertainty"><span class="num">21</span><h3>Uncertainty</h3><p>Level-set salt inversion and its posterior uncertainty.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/22_generative_prior"><span class="num">22</span><h3>Generative prior</h3><p>Latent-space plume inversion and inference with a trained VAE.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/23_structural_imaging"><span class="num">23</span><h3>Structural imaging</h3><p>Born least-squares imaging with a fixed background.</p></a>
+        <a class="ex" href="https://github.com/subsurface4d/SWIT/tree/main/examples/24_viscoelastic_3d"><span class="num">24</span><h3>3‑D viscoelastic</h3><p>3-D viscoelastic and elastic earthquake and DAS simulations.</p></a>
+      </div>
+      <div class="strip-nav">
+        <button type="button" id="prev" aria-label="Scroll examples left">‹</button>
+        <button type="button" id="next" aria-label="Scroll examples right">›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INSTALL ================= -->
+  <section class="section dark floor" id="install">
+    <div class="wrap">
+      <div data-reveal>
+        <p class="eyebrow">Install</p>
+        <h2 class="h-section">Get started.</h2>
+        <p class="lead">The core install includes the wave engines, the Bayesian tools and the viewer. Python 3.11 to 3.13.</p>
+      </div>
+      <div class="install" data-reveal>
+        <div class="cmds">
+          <div class="cmd"><span>pip</span><code>pip install swit-suite</code></div>
+          <div class="cmd"><span>conda</span><code>conda env create -f environment.yml &amp;&amp; conda activate swit</code></div>
+          <div class="cmd"><span>docker</span><code>docker build -t swit .</code></div>
+          <div class="cmd"><span>then</span><code>swit init proj/ &amp;&amp; swit check config.yaml &amp;&amp; swit run config.yaml</code></div>
+        </div>
+        <div class="cite">
+          <h3>Cite SWIT</h3>
+          <p>If SWIT contributes to your research, please cite it. GitHub's "Cite this repository" button uses the same metadata.</p>
+<pre>Li, H. (2026). SWIT: Seismic Waveform Inference
+Toolbox (Version 1.0.0) [Computer software].
+https://doi.org/10.5281/zenodo.25276884</pre>
+          <p>Please also cite the paper closest to your study:</p>
+          <ul class="refs">
+            <li><span class="topic">Refraction or reflection imaging</span> Li et al. (2023). Refraction and reflection imaging of the Tanlu Fault Zone. <i>JGR: Solid Earth</i>, 128(1). <a href="https://doi.org/10.1029/2022JB025748">doi:10.1029/2022JB025748</a></li>
+            <li><span class="topic">Bayesian inversion and uncertainty</span> Li et al. (2026). Bayesian full‑waveform monitoring of CO<sub>2</sub> storage with fluid‑flow priors. <i>JGR: Machine Learning and Computation</i>, 3(3). <a href="https://doi.org/10.1029/2025JH001190">doi:10.1029/2025JH001190</a></li>
+            <li><span class="topic">DAS and surface-wave monitoring</span> Li et al. (2025). Fiber‑optic seismic full waveform monitoring of groundwater dynamics. <i>Geophysical Research Letters</i>, 52(20). <a href="https://doi.org/10.1029/2025GL117610">doi:10.1029/2025GL117610</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p>SWIT · Haipeng Li, Stanford University · Apache‑2.0 license</p>
+    <ul>
+      <li><a href="https://swit.readthedocs.io/en/latest/">Documentation</a></li>
+      <li><a href="https://github.com/subsurface4d/SWIT/blob/main/CONTRIBUTING.md">Contributing</a></li>
+      <li><a href="https://github.com/subsurface4d/SWIT/blob/main/CITATION.cff">CITATION.cff</a></li>
+      <li><a href="https://github.com/subsurface4d/SWIT">GitHub</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- reveal on scroll (only for content below the first frame) ---------- */
+  var els = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+  if (!reduce && 'IntersectionObserver' in window) {
+    var vh = window.innerHeight;
+    els.forEach(function (el) { if (el.getBoundingClientRect().top > vh * 0.9) el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.05 });
+    els.forEach(function (el) { if (el.classList.contains('reveal')) io.observe(el); });
+  }
+
+  /* ---------- stagger: grids, tiles and strips reveal child by child ---------- */
+  Array.prototype.slice.call(document.querySelectorAll('.grid2[data-reveal], .grid3[data-reveal], .tiles[data-reveal], .panels[data-reveal], .solvers[data-reveal]')).forEach(function (grid) {
+    grid.classList.add('stagger');
+    Array.prototype.slice.call(grid.children).forEach(function (c, i) { c.style.setProperty('--i', String(Math.min(i, 8))); });
+  });
+
+  /* ---------- nav: shadow once scrolled, current section highlighted ---------- */
+  var nav = document.querySelector('.nav');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+  var navTargets = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  var heroFrame = document.querySelector('.post-frame');
+  var heroTop = 0;
+  function chrome() {
+    var y = window.scrollY || window.pageYOffset;
+    nav.classList.toggle('scrolled', y > 8);
+    var cur = -1, line = window.innerHeight * 0.35;
+    navTargets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top <= line) cur = i; });
+    navLinks.forEach(function (a, i) { a.classList.toggle('current', i === cur); });
+    if (heroFrame && !reduce) {
+      var r = heroFrame.getBoundingClientRect();
+      var k = Math.max(0, Math.min(1, -r.top / (r.height * 0.9)));   // 0 at rest, 1 once the frame has left the top
+      heroFrame.style.transform = 'scale(' + (1 - 0.04 * k).toFixed(4) + ') translateY(' + (k * 24).toFixed(1) + 'px)';
+      heroFrame.style.opacity = String(1 - 0.5 * k);
+    }
+  }
+  window.addEventListener('scroll', chrome, { passive: true });
+  window.addEventListener('resize', chrome);
+  chrome();
+
+  /* ---------- pinned spine: scroll-linked reveal (Apple-style scrubbing) ---------- */
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var groups = [1, 2, 3, 4].map(function (k) { return document.querySelector('.chain .g' + k); });
+  var arrows = groups.map(function (g) {
+    return Array.prototype.slice.call(g.querySelectorAll('path.fwd')).map(function (pth) {
+      var len = pth.getTotalLength ? pth.getTotalLength() : 0;
+      pth.style.strokeDasharray = String(len); return { el: pth, len: len };
+    });
+  });
+  var target = 1, current = 1, raf = null;
+  var ease = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  function measure() {
+    // continuous stage s in [1, 4]: where the viewport's focus line sits among the step centres
+    var focus = window.innerHeight * 0.5;
+    var centres = steps.map(function (el) { var r = el.getBoundingClientRect(); return r.top + r.height * 0.5; });
+    var s = 1;
+    if (focus <= centres[0]) s = 1;
+    else if (focus >= centres[centres.length - 1]) s = centres.length;
+    else {
+      for (var i = 0; i < centres.length - 1; i++) {
+        if (focus >= centres[i] && focus < centres[i + 1]) { s = i + 1 + (focus - centres[i]) / (centres[i + 1] - centres[i]); break; }
+      }
+    }
+    return s;
+  }
+  function paint(s) {
+    groups.forEach(function (g, i) {
+      var k = i + 1;
+      // group k reveals while s goes from k-1 to k; group 1 is the resting state
+      var r = k === 1 ? 1 : ease((s - (k - 1) + 0.15) / 0.9);
+      g.style.opacity = String(0.10 + 0.90 * r);
+      g.style.transform = 'translateY(' + ((1 - r) * 14).toFixed(2) + 'px)';
+      arrows[i].forEach(function (ar) { ar.el.style.strokeDashoffset = String(ar.len * (1 - ease((r - 0.2) / 0.8))); });
+    });
+    steps.forEach(function (el, i) {
+      var a = 1 - Math.min(1, Math.abs(s - (i + 1)));   // 1 when this step is centred
+      el.style.opacity = String(0.42 + 0.58 * ease(a));
+    });
+  }
+  function step() { current += (target - current) * 0.16; if (Math.abs(target - current) < 0.002) current = target; paint(current); }
+  function tick() { step(); raf = (current === target) ? null : requestAnimationFrame(tick); }
+  var narrowMq = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
+  function showAll() { paint(4); steps.forEach(function (el) { el.style.opacity = '1'; }); }
+  function onScroll() {
+    if (narrowMq.matches) { showAll(); return; }              // evaluated live: works after a window resize too
+    target = measure(); step(); if (!raf && current !== target) raf = requestAnimationFrame(tick);
+  }
+  if (reduce) {
+    showAll();
+  } else {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () { current = target = measure(); onScroll(); });
+    if (narrowMq.matches) showAll(); else { current = target = measure(); paint(current); }
+  }
+
+  /* ---------- examples strip buttons ---------- */
+  var strip = document.getElementById('strip');
+  document.getElementById('prev').addEventListener('click', function () { strip.scrollBy({ left: -632, behavior: 'smooth' }); });
+  document.getElementById('next').addEventListener('click', function () { strip.scrollBy({ left: 632, behavior: 'smooth' }); });
+
+})();
+</script>
+</body>
+</html>

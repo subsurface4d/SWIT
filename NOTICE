@@ -1,0 +1,8 @@
+SWIT: Seismic Waveform Inference Toolbox
+Copyright 2026 Haipeng Li and SWIT contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Earlier releases of SWIT (2021-2022, a Fortran/Python 2-D FWI package) were
+released under the GNU GPL v3.0. The current code is a complete rewrite
+released under Apache-2.0.
+

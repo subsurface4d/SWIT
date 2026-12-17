@@ -1,0 +1,34 @@
+# Run with python3 01_run.py; plot saved artifacts with python3 02_plot.py.
+project:   marmousi_ddp
+output:    outputs
+device:    null                 # each rank picks cuda:LOCAL_RANK automatically
+dtype:     float32
+seed:      42                   # identical on every rank (deterministic sharding)
+
+inputs:
+  survey: ../01_cli/inputs/survey.h5
+  m_int:  ../01_cli/inputs/m_int.h5
+  d_obs:  ../01_cli/inputs/d_obs.h5
+  m_lb:   ../01_cli/inputs/m_lb.h5
+  m_ub:   ../01_cli/inputs/m_up.h5
+
+physics:
+  propagator: scalar            # world_size > 1 requires a deepwave propagator
+  options:
+    npml: 20
+    nsrc_per_rank: 2            # shots per rank per batch (memory knob)
+
+optimizer:
+  method: LBFGS
+  niter_max: 10
+  bound: true
+
+problem:
+  misfit_fn: L2
+
+multiscale:
+  - tag: _6Hz
+    inputs:
+      survey: ../01_cli/inputs/survey_6Hz.h5
+      d_obs:  ../01_cli/inputs/d_obs_6Hz.h5
+  - tag: _full

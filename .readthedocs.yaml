@@ -1,0 +1,25 @@
+# Read the Docs build configuration — https://docs.readthedocs.io/en/stable/config-file/v2.html
+# Docs are hosted at https://swit.readthedocs.io (one build per tag/branch);
+# the landing page in website/ is deployed separately to GitHub Pages.
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.11"
+  jobs:
+    post_create_environment:
+      # CPU-only torch keeps the build small; autodoc only needs to import swit.
+      # Upgrade pip first and keep PyPI as a fallback index for torch's deps.
+      - python -m pip install --upgrade pip
+      - pip install torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+
+python:
+  install:
+    - requirements: docs/requirements.txt
+    - method: pip
+      path: .
+
+sphinx:
+  configuration: docs/source/conf.py
+  fail_on_warning: false

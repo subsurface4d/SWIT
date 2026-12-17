@@ -1,0 +1,40 @@
+# Bayesian uncertainty quantification via the CLI (--task uncertainty).
+# Inputs are written by `python3 01_data.py` (which also demos the API route:
+# NUTS + SVGD + Gaussian-VI on a 2-parameter posterior). This config
+# samples the FULL tiny grid (30x40 cells) with SVGD — switch
+# inference.strategy to NUTS/HMC/SVI for the other strategies (MCMC on
+# the full grid is slow on CPU; expect a long run).
+#     swit run  config.yaml --task uncertainty
+#     swit plot outputs                 # posterior mean / std
+project:   bayes_toy
+output:    outputs
+device:    null
+dtype:     float64              # sample in double precision
+seed:      11
+
+inputs:
+  survey: inputs/survey.h5
+  m_int:  inputs/m_int.h5          # starting model (posterior exploration)
+  d_obs:  inputs/d_obs.h5       # noisy observed data from 01_data.py
+
+physics:
+  propagator: scalar
+  options:
+    npml: 10
+
+problem:
+  misfit_fn: L2
+  sigma: 0.05                   # data-noise scale of the likelihood
+  prior:
+    type: gaussian
+    options:
+      mean: 2000.0
+      std: 300.0
+
+inference:
+  strategy: SVGD                # NUTS | HMC | RWMH | SVI | SVGD
+  num_samples: 8                # SVGD particles / MCMC draws / SVI samples
+  warmup_steps: 150             # SVGD/SVI steps, or MCMC warmup
+  num_chains: 2
+  options:
+    kernel: rbf                 # SVGD Stein kernel (rbf | imq)

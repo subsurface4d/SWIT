@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a new capability (operator, misfit, backend, workflow task, …)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What scientific or engineering need does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: |
+        Sketch the API you would like. New components usually slot into an
+        existing registry (propagator, misfit, regularizer, task, …) — see
+        CONTRIBUTING.md and design.md §13.2 for the plugin path.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

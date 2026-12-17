@@ -1,0 +1,36 @@
+# Keep the docker build context small.
+.git
+.github
+.dockerignore
+Dockerfile
+
+# run artifacts and local state
+results/
+**/results/
+**/inputs/
+outputs/
+*.h5
+*.hdf5
+*.sgy
+*.segy
+
+# python cruft
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# docs build + notebooks checkpoints
+docs/build/
+.ipynb_checkpoints/

@@ -1,0 +1,170 @@
+cff-version: 1.2.0
+message: >-
+  If you use SWIT in your research, please cite it as below, and consider
+  citing the related paper closest to your study (listed first under
+  references).
+title: "SWIT: Seismic Waveform Inference Toolbox"
+type: software
+authors:
+  - family-names: "Li"
+    given-names: "Haipeng"
+    email: "haipeng@stanford.edu"
+    affiliation: "Stanford University"
+version: 1.0.0
+date-released: 2026-12-16
+doi: 10.5281/zenodo.25276884
+repository-code: "https://github.com/subsurface4d/SWIT"
+url: "https://subsurface4d.github.io/SWIT/"
+license: Apache-2.0
+keywords:
+  - seismology
+  - full-waveform inversion
+  - seismic imaging
+  - time-lapse monitoring
+  - bayesian inference
+  - differentiable programming
+  - distributed acoustic sensing
+  - pytorch
+abstract: >-
+  SWIT is a pythonic, PyTorch-based, differentiable, operator-oriented
+  library for seismic waveform inversion, imaging, monitoring, and
+  Bayesian inference.
+references:
+  - type: article
+    title: >-
+      Continent-Continent Collision Between the South and North China
+      Plates Revealed by Seismic Refraction and Reflection at the Southern
+      Segment of the Tanlu Fault Zone
+    authors:
+      - family-names: "Li"
+        given-names: "Haipeng"
+      - family-names: "Li"
+        given-names: "Junlun"
+      - family-names: "Luo"
+        given-names: "Song"
+      - family-names: "Bem"
+        given-names: "Terhemba Shadrach"
+      - family-names: "Yao"
+        given-names: "Huajian"
+      - family-names: "Huang"
+        given-names: "Xianliang"
+    journal: "Journal of Geophysical Research: Solid Earth"
+    volume: 128
+    issue: 1
+    start: "e2022JB025748"
+    year: 2023
+    doi: "10.1029/2022JB025748"
+    notes: "Cite for refraction or reflection (body-wave) imaging."
+  - type: article
+    title: >-
+      Bayesian Full-Waveform Monitoring of CO2 Storage With Fluid-Flow
+      Priors via Generative Modeling
+    authors:
+      - family-names: "Li"
+        given-names: "Haipeng"
+      - family-names: "Wang"
+        given-names: "Nanzhe"
+      - family-names: "Durlofsky"
+        given-names: "Louis J."
+      - family-names: "Biondi"
+        given-names: "Biondo L."
+    journal: "Journal of Geophysical Research: Machine Learning and Computation"
+    volume: 3
+    issue: 3
+    start: "e2025JH001190"
+    year: 2026
+    doi: "10.1029/2025JH001190"
+    notes: "Cite for Bayesian inversion or uncertainty quantification."
+  - type: article
+    title: "Fiber-Optic Seismic Full Waveform Monitoring of Groundwater Dynamics"
+    authors:
+      - family-names: "Li"
+        given-names: "Haipeng"
+      - family-names: "Liu"
+        given-names: "Jingxiao"
+      - family-names: "Mao"
+        given-names: "Shujuan"
+      - family-names: "Yuan"
+        given-names: "Siyuan"
+      - family-names: "Clapp"
+        given-names: "Robert G."
+      - family-names: "Biondi"
+        given-names: "Biondo L."
+    journal: "Geophysical Research Letters"
+    volume: 52
+    issue: 20
+    start: "e2025GL117610"
+    year: 2025
+    doi: "10.1029/2025GL117610"
+    notes: "Cite for DAS or surface-wave inversion and monitoring."
+  - type: software
+    title: "Deepwave"
+    authors:
+      - family-names: "Richardson"
+        given-names: "Alan"
+    doi: "10.5281/zenodo.3829886"
+    repository-code: "https://github.com/ar4/deepwave"
+    notes: "Cite when using the deepwave backend (default wave engine)."
+  - type: article
+    title: >-
+      The spectral element method: An efficient tool to simulate the
+      seismic response of 2D and 3D geological structures
+    authors:
+      - family-names: "Komatitsch"
+        given-names: "Dimitri"
+      - family-names: "Vilotte"
+        given-names: "Jean-Pierre"
+    journal: "Bulletin of the Seismological Society of America"
+    volume: 88
+    issue: 2
+    start: "368"
+    end: "392"
+    year: 1998
+    doi: "10.1785/BSSA0880020368"
+    notes: "Cite when using the deepsem (spectral-element) backend."
+  - type: article
+    title: >-
+      Introduction to the spectral element method for three-dimensional
+      seismic wave propagation
+    authors:
+      - family-names: "Komatitsch"
+        given-names: "Dimitri"
+      - family-names: "Tromp"
+        given-names: "Jeroen"
+    journal: "Geophysical Journal International"
+    volume: 139
+    issue: 3
+    start: "806"
+    end: "822"
+    year: 1999
+    doi: "10.1046/j.1365-246x.1999.00967.x"
+    notes: "Cite when using the deepsem (spectral-element) backend."
+  - type: article
+    title: >-
+      Computer Programs in Seismology: An Evolving Tool for Instruction
+      and Research
+    authors:
+      - family-names: "Herrmann"
+        given-names: "Robert B."
+    journal: "Seismological Research Letters"
+    volume: 84
+    issue: 6
+    start: "1081"
+    end: "1088"
+    year: 2013
+    doi: "10.1785/0220110096"
+    notes: "Cite when using the dispersion backend (surf96 algorithms)."
+  - type: article
+    title: "Pyro: Deep Universal Probabilistic Programming"
+    authors:
+      - family-names: "Bingham"
+        given-names: "Eli"
+      - name: "et al."
+    journal: "Journal of Machine Learning Research"
+    volume: 20
+    issue: 28
+    start: "1"
+    end: "6"
+    year: 2019
+    url: "https://jmlr.org/papers/v20/18-403.html"
+    notes: "Cite when using swit.bayes (MCMC, VI, SVGD)."

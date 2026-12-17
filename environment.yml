@@ -1,0 +1,22 @@
+# Conda environment for SWIT *contributors*.
+#
+#   conda env create -f environment.yml
+#   conda activate swit
+#
+# This is the contributor path: conda supplies the interpreter and the
+# non-pip tooling (gmsh, jupyter); everything Python comes from pip via
+# an editable install with the dev extra (pytest, ruff, mypy,
+# pre-commit, jupytext, ...). Plain users just `pip install swit-suite`.
+#
+# GPU note: the pip resolver installs the default torch build; for a
+# specific CUDA build install torch first, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+name: swit
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - jupyter       # notebooks for the tutorials
+  - pip:
+      - -e .[dev]

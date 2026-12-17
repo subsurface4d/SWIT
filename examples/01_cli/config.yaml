@@ -1,0 +1,32 @@
+# Run with python3 02_run.py; plot saved artifacts with python3 03_plot.py.
+project:   marmousi
+output:    outputs
+log_level: INFO
+device:    null                 # cuda if available, else cpu
+dtype:     float32
+seed:      42
+
+inputs:
+  survey: inputs/survey.h5
+  m_int:  inputs/m_int.h5
+  d_obs:  inputs/d_obs.h5
+  m_lb:   inputs/m_lb.h5
+  m_ub:   inputs/m_up.h5
+
+physics:
+  propagator: scalar            # deepwave constant-density acoustic
+  options:
+    npml: 20
+    f0: 4.0                     # PML reference frequency = Ricker peak (Hz)
+    tasks_parallel: 6           # all 6 shots at once, 1 thread each = 6 CPUs
+
+optimizer:
+  method: LBFGS
+  niter_max: 20
+  grad_scale: 40.0              # first-iteration step size: unit trial step
+  lbfgs_memory: 5
+  bound: true
+
+problem:
+  misfit_fn: L2
+

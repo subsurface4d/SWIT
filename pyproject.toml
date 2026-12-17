@@ -1,0 +1,211 @@
+# =====================================================================
+# SWIT — Seismic Waveform Inference Toolbox
+# Project metadata (PEP 621), build (hatchling), tooling (ruff/pytest/mypy)
+# =====================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+# Distribution name on PyPI. The import name stays `swit`; the bare name
+# `swit` on PyPI belongs to an unrelated project.
+name = "swit-suite"
+version = "1.0.1"
+description = "Seismic Waveform Inference Toolbox: a pythonic, differentiable, operator-oriented framework for seismic modeling, inversion, monitoring, and Bayesian inference."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Haipeng Li", email = "haipeng@stanford.edu" }]
+requires-python = ">=3.11,<3.14"
+keywords = [
+    "seismology",
+    "full-waveform inversion",
+    "time-lapse monitoring",
+    "differentiable programming",
+    "bayesian inference",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
+
+# ---------------------------------------------------------------------
+# Core dependencies (pip install swit-suite)
+# ---------------------------------------------------------------------
+dependencies = [
+    # numerics / ML stack: torch + numpy + scipy
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "torch>=2.4,<2.16",  # torch 2.16 removed torch.jit.script, which pyro-ppl 1.9.2 still needs
+    # daily-driver wave propagation: deepwave JIT-compiles its C++/CUDA
+    # extension via torch.utils.cpp_extension.load, which requires ninja
+    "deepwave>=0.0.25",
+    "ninja>=1.11",
+    # deepsem (SEM) meshing: meshio interchange + gmsh/pygmsh generation
+    "meshio>=5",
+    "gmsh>=4.11",
+    "pygmsh>=7.1",
+    # Bayesian inference (VI / MCMC / SVGD) + posterior diagnostics
+    "pyro-ppl>=1.9",
+    "arviz>=0.17,<1.0",  # arviz 1.x removed az.to_netcdf (used by Posterior.save)
+    # data & formats
+    "pandas>=2.1",
+    "h5py>=3.10",
+    "segyio>=1.9.12",
+    "pyyaml>=6.0",
+    # workflow / config / CLI
+    "pydantic>=2.7",
+    "typer>=0.12",
+    # visualization
+    "plotly>=5.18",
+    "matplotlib>=3.8",
+]
+
+# ---------------------------------------------------------------------
+# Optional extras (pip install "swit-suite[more]")
+# ---------------------------------------------------------------------
+[project.optional-dependencies]
+# Opt-in extras:
+#   cigvis  — 3-D volume viewer (swit.viewer.volume)
+more = [
+    "cigvis>=0.2",
+]
+# `swit dashboard` — the read-only Dash results browser
+dashboard = [
+    "dash>=2.17",
+    "dash-mantine-components>=0.14",
+]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "pytest-xdist>=3.5",
+    "ruff==0.15.11",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "jupytext>=1.16",
+    "nbstripout>=0.7",
+]
+docs = [
+    "sphinx>=7.3",
+    "pydata-sphinx-theme>=0.15",
+    "sphinx-math-dollar>=1.2",
+    "myst-nb>=1.1",
+    "sphinx-copybutton>=0.5",
+    "sphinx-design>=0.6",
+]
+
+[project.scripts]
+swit = "swit.workflow.cli:main"
+
+[project.urls]
+Homepage = "https://subsurface4d.github.io/SWIT/"
+Documentation = "https://swit.readthedocs.io"
+Repository = "https://github.com/subsurface4d/SWIT"
+Issues = "https://github.com/subsurface4d/SWIT/issues"
+Changelog = "https://github.com/subsurface4d/SWIT/releases"
+
+[tool.hatch.build.targets.wheel]
+packages = ["swit"]
+# swit/physics/external holds private, unreleased bridges: never ship it.
+exclude = ["swit/physics/external"]
+
+[tool.hatch.build.targets.sdist]
+include = ["swit", "tests", "tools", "README.md", "LICENSE", "NOTICE", "CITATION.cff"]
+exclude = ["swit/physics/external"]
+
+# =====================================================================
+# Ruff
+# =====================================================================
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "RUF", # ruff-specific
+]
+ignore = [
+    "E741",  # ambiguous single-letter names — standard in inverse-theory math (l, I)
+    "E702",  # semicolon-joined statements: deliberate compact setup in physics/tests
+    "RUF012",  # mutable class attributes without ClassVar — plain class constants
+    # Ambiguous-unicode: docstrings/strings carry deliberate math typography
+    # (∇, α, ×, en-dashes, the minus sign U+2212) — not confusable typos.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The optimizer sources are numerically frozen:
+# style rules must never force a numerical rewrite.
+"swit/solver/optim/*" = ["B", "UP", "C4", "RUF", "E501"]
+"tests/**" = ["B011"]
+# Tutorials are jupytext "percent"-format notebooks: cell-level imports
+# (E402/I001) and trailing bare display expressions (B018) are the format,
+# not mistakes; prose lines in markdown cells may run long (E501).
+"tutorials/*.py" = ["B018", "E402", "I001", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["swit"]
+
+[tool.ruff.format]
+# The optimizer's validated log-format strings and layout
+# must not be rewrapped by the formatter.
+exclude = ["swit/solver/optim/*"]
+
+# =====================================================================
+# Pytest
+# =====================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+    "gpu: requires a CUDA device",
+    "slow: long-running (excluded from the default CI tier)",
+    "distributed: multi-process torch.distributed tests",
+    "compile_smoke: torch.compile smoke tier",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:pkg_resources",
+]
+
+# =====================================================================
+# Coverage
+# =====================================================================
+[tool.coverage.run]
+source = ["swit"]
+omit = []
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "@overload",
+]
+
+# =====================================================================
+# Mypy — typed core: core / io / operators / workflow.schema
+# =====================================================================
+[tool.mypy]
+python_version = "3.11"
+files = ["swit/core", "swit/io", "swit/operators", "swit/workflow/schema.py"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true

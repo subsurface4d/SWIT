@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff (pinned to the pre-commit rev)
+        run: pip install ruff==0.15.11
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Architecture check (layering, signals purity, API discipline)
+        run: python tools/check_architecture.py
+
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }}${{ matrix.torch && format(', torch {0}', matrix.torch) || '' }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          # Pinned-torch leg: the optimizer regression lock is asserted
+          # bit-for-bit here (design.md §10.1/§16); float matrix uses rtol.
+          - os: ubuntu-latest
+            python: "3.11"
+            torch: "2.4.1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install torch (CPU)
+        run: |
+          if [ -n "${{ matrix.torch }}" ]; then
+            pip install "torch==${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
+          else
+            pip install torch --index-url https://download.pytorch.org/whl/cpu
+          fi
+        shell: bash
+      - name: Install deepwave (needs pre-installed torch; --no-deps guards the pin)
+        run: pip install ninja && pip install deepwave --no-build-isolation --no-deps
+        shell: bash
+      - name: Install package
+        run: pip install -e ".[dev,bayes]"
+      - name: Run tests
+        run: pytest -m "not slow and not gpu" --cov=swit --cov-report=term-missing
+      - name: Cold-import budget (import swit must stay fast)
+        run: |
+          python - << 'EOF'
+          import subprocess, sys, time
+          t0 = time.perf_counter()
+          subprocess.run([sys.executable, "-c", "import swit"], check=True)
+          dt = time.perf_counter() - t0
+          print(f"cold 'import swit' (incl. interpreter start): {dt:.3f}s")
+          assert dt < 2.0, f"cold import budget exceeded: {dt:.3f}s"
+          EOF
+        shell: bash
