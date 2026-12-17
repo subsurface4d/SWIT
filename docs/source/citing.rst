@@ -3,8 +3,8 @@ Citing SWIT
 
 If SWIT contributes to your research, please cite the software:
 
-    Li, H. (2026). *SWIT: Seismic Waveform Inference Toolbox* (Version 1.0.0)
-    [Computer software]. https://doi.org/10.5281/zenodo.25276884
+    Li, H. (2026). *SWIT: Seismic Waveform Inference Toolbox* (Version 1.0.1)
+    [Computer software]. https://doi.org/10.5281/zenodo.25312828
 
 Please also cite the paper closest to your study.
 
@@ -67,10 +67,10 @@ BibTeX
    @software{swit,
      author  = {Li, Haipeng},
      title   = {{SWIT}: Seismic Waveform Inference Toolbox},
-     version = {1.0.0},
+     version = {1.0.1},
      year    = {2026},
-     doi     = {10.5281/zenodo.25276884},
-     url     = {https://doi.org/10.5281/zenodo.25276884}
+     doi     = {10.5281/zenodo.25312828},
+     url     = {https://doi.org/10.5281/zenodo.25312828}
    }
 
    @article{li2023tanlu,

@@ -10,9 +10,9 @@ authors:
     given-names: "Haipeng"
     email: "haipeng@stanford.edu"
     affiliation: "Stanford University"
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-16
-doi: 10.5281/zenodo.25276884
+doi: 10.5281/zenodo.25312828
 repository-code: "https://github.com/subsurface4d/SWIT"
 url: "https://subsurface4d.github.io/SWIT/"
 license: Apache-2.0

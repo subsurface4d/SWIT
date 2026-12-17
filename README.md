@@ -18,7 +18,7 @@
   <a href="https://swit.readthedocs.io/en/latest/"><img src="https://readthedocs.org/projects/swit/badge/?version=latest" alt="Docs"/></a>
   <a href="https://pypi.org/project/swit-suite/"><img src="https://img.shields.io/pypi/v/swit-suite" alt="PyPI"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"/></a>
-  <a href="https://doi.org/10.5281/zenodo.25276884"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25276884.svg" alt="DOI"/></a>
+  <a href="https://doi.org/10.5281/zenodo.25312828"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25312828.svg" alt="DOI"/></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue" alt="Python"/></a>
 </p>
 
@@ -192,10 +192,10 @@ SWIT is also built on PyTorch, NumPy, SciPy, ArviZ and gmsh.
 @software{swit,
   author  = {Li, Haipeng},
   title   = {{SWIT}: Seismic Waveform Inference Toolbox},
-  version = {1.0.0},
+  version = {1.0.1},
   year    = {2026},
-  doi     = {10.5281/zenodo.25276884},
-  url     = {https://doi.org/10.5281/zenodo.25276884}
+  doi     = {10.5281/zenodo.25312828},
+  url     = {https://doi.org/10.5281/zenodo.25312828}
 }
 
 @article{li2023tanlu,
