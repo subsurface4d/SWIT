@@ -34,3 +34,11 @@ examples/*/inputs/
 examples/*/outputs/
 examples/**/*.html
 examples/**/figures/
+
+# model data in examples/models (licensed or project-internal, e.g. SEAM-CO2,
+# Decatur-CO2) is never committed; only download/build scripts and READMEs are
+examples/models/**
+!examples/models/**/
+!examples/models/**/*.py
+!examples/models/**/*.md
+!examples/models/**/*.sh
